@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelo Hotal — Cart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f6f9fb; --card:#fff; --text:#213445; --muted:#6b7a8d; --accent:#0077cc; --border:rgba(33,52,69,0.08); --shadow:0 10px 28px rgba(33,52,69,0.06); }
+    body{margin:0;font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+    .container{width:min(980px,calc(100% - 32px));margin:28px auto;padding:24px}
+    .card{background:var(--card);border-radius:16px;padding:24px;box-shadow:var(--shadow);border:1px solid var(--border)}
+    .button{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;background:#fff;border:1px solid var(--border);color:var(--text)}
+    .button-primary{background:var(--accent);color:#fff;border:none}
+    .button-danger{background:#fff;border:1px solid rgba(159,59,51,0.18);color:#9d3b33}
+    .cart-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h1 style="margin:0">Your Cart</h1>
+          <p id="cartCount" style="margin:8px 0 0;color:var(--muted)">0 items</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="website.html" class="button">Back to Rooms</a>
+          <a href="booking.html" class="button">Review Booking</a>
+        </div>
+      </div>
+
+      <div id="cartItems" style="margin-top:18px;"></div>
+
+      <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <strong id="totalLabel">Total: $0</strong>
+        <a href="booking.html" class="button button-primary">Proceed to Booking</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CART_KEY = 'hotelCart';
+    const cartItems = document.getElementById('cartItems');
+    const cartCount = document.getElementById('cartCount');
+    const totalLabel = document.getElementById('totalLabel');
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(CART_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    }
+
+    function renderCart() {
+      const cart = loadCart();
+      cartItems.innerHTML = '';
+      cartCount.textContent = `${cart.length} item${cart.length === 1 ? '' : 's'}`;
+      let total = 0;
+
+      if (cart.length === 0) {
+        cartItems.innerHTML = '<div style="padding:12px 0;color:var(--muted)">Your cart is empty.</div>';
+        totalLabel.textContent = 'Total: $0';
+        return;
+      }
+
+      cart.forEach((item, index) => {
+        total += Number(item.price) || 0;
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+        row.innerHTML = `
+          <div>
+            <strong>${item.name}</strong>
+            <small>${item.location || ''}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <strong>$${item.price}</strong>
+            <button class="button button-danger" data-index="${index}">Remove</button>
+          </div>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          const updated = loadCart().filter((_, i) => i !== index);
+          saveCart(updated);
+          renderCart();
+        });
+        cartItems.appendChild(row);
+      });
+
+      totalLabel.textContent = `Total: $${total}`;
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>

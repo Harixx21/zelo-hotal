@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelo Hotal — Checkout</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f6f9fb; --card:#fff; --text:#213445; --muted:#6b7a8d; --accent:#0077cc; --border:rgba(33,52,69,0.08); --shadow:0 10px 28px rgba(33,52,69,0.06); }
+    body{margin:0;font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+    .container{width:min(900px,calc(100% - 32px));margin:28px auto;padding:24px}
+    .card{background:var(--card);border-radius:16px;padding:24px;box-shadow:var(--shadow);border:1px solid var(--border)}
+    .button{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;background:#fff;border:1px solid var(--border);color:var(--text)}
+    .button-primary{background:var(--accent);color:#fff;border:none}
+    .summary-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+    .summary-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h1 style="margin:0">Booking Confirmed</h1>
+          <p id="bookingDate" style="margin:8px 0 0;color:var(--muted)"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="index.html" class="button">Back to Rooms</a>
+          <a href="bookings.html" class="button">View Bookings</a>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 10px">Customer</h3>
+        <div id="customerInfo"></div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 10px">Room & Services</h3>
+        <ul id="summaryList" class="summary-list"></ul>
+      </div>
+
+      <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <strong id="totalLabel">Total: $0</strong>
+        <a href="booking.html" class="button button-primary">Review Booking</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function loadReviewBooking() {
+      try {
+        const raw = localStorage.getItem('zeloReviewBooking');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadLatestBooking() {
+      try {
+        const raw = localStorage.getItem('zeloLatestBooking');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadCustomer() {
+      try {
+        const raw = localStorage.getItem('zeloCustomer');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const booking = loadReviewBooking() || loadLatestBooking();
+    const customer = loadCustomer();
+    const summaryList = document.getElementById('summaryList');
+    const bookingDate = document.getElementById('bookingDate');
+    const customerInfo = document.getElementById('customerInfo');
+    const totalLabel = document.getElementById('totalLabel');
+
+    if (!booking) {
+      summaryList.innerHTML = '<li>No booking details found.</li>';
+      totalLabel.textContent = 'Total: $0';
+    } else {
+      bookingDate.textContent = new Date(booking.timestamp).toLocaleString();
+      let total = 0;
+      summaryList.innerHTML = '';
+      booking.items.forEach(item => {
+        total += Number(item.price) || 0;
+        const li = document.createElement('li');
+        li.className = 'summary-item';
+        li.innerHTML = `<div><strong>${item.name}</strong><small>${item.location || ''}</small></div><strong>$${item.price}</strong>`;
+        summaryList.appendChild(li);
+      });
+      totalLabel.textContent = `Total: $${total}`;
+
+      if (customer) {
+        customerInfo.innerHTML = `
+          <div><strong>${customer.fullName || '—'}</strong></div>
+          <div>${customer.email || ''}</div>
+          <div>${customer.phone || ''}</div>
+        `;
+      } else {
+        customerInfo.innerHTML = '<div>No customer details saved.</div>';
+      }
+    }
+  </script>
+</body>
+</html>

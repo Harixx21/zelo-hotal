@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelo Hotal — Booking Room</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f6f9fb; --card:#fff; --text:#213445; --muted:#6b7a8d; --accent:#0077cc; --border:rgba(33,52,69,0.08); --shadow:0 10px 28px rgba(33,52,69,0.06);} 
+    body{margin:0;font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+    .container{width:min(1000px,calc(100% - 32px));margin:28px auto;padding:24px}
+    header{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+    a.button{display:inline-block;padding:10px 14px;border-radius:12px;text-decoration:none;color:var(--text);background:#fff;border:1px solid var(--border)}
+    .booking-panel{background:var(--card);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border)}
+    .booking-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+    .booking-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:#fff;border:1px solid rgba(33,52,69,0.04)}
+    .booking-item .item-left{display:flex;gap:12px;align-items:center}
+    .booking-item img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+    .booking-item div{display:flex;flex-direction:column}
+    .booking-summary{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:12px;border-top:1px solid var(--border)}
+    .button-primary{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+    .button-danger{background:#fff;border:1px solid rgba(159,59,51,0.12);color:#9d3b33;padding:8px 12px;border-radius:8px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header style="display:flex;justify-content:space-between;align-items:center">
+      <h1>Zelo Hotal</h1>
+      <div>
+        <a href="index.html" class="button">Back to Rooms</a>
+        <a href="customer.html" class="button" style="margin-left:8px">Customer Details</a>
+      </div>
+    </header>
+
+    <div id="customerCardContainer"></div>
+    <section class="booking-panel">
+      <p>Review your selected rooms before confirming your booking.</p>
+      <ul class="booking-list" id="bookingList"></ul>
+      <div class="booking-summary">
+        <strong id="totalLabel">Total: $0</strong>
+        <div style="display:flex;gap:12px;align-items:center">
+          <button id="clearButton" class="button-danger">Clear Booking</button>
+          <button id="checkoutButton" class="button-primary">Confirm Booking</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CART_KEY = 'hotelCart';
+    const bookingList = document.getElementById('bookingList');
+    const totalLabel = document.getElementById('totalLabel');
+    const clearButton = document.getElementById('clearButton');
+    const checkoutButton = document.getElementById('checkoutButton');
+
+    function loadCart(){
+      try{const raw = localStorage.getItem(CART_KEY);return raw?JSON.parse(raw):[]}catch(e){return []}
+    }
+    function saveCart(cart){localStorage.setItem(CART_KEY, JSON.stringify(cart))}
+
+    function renderCustomer(){
+      const container = document.getElementById('customerCardContainer');
+      container.innerHTML = '';
+      try{
+        const raw = localStorage.getItem('zeloCustomer');
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        const card = document.createElement('div'); card.className='customer-card';
+        const info = document.createElement('div');
+        const name = document.createElement('strong'); name.textContent = data.fullName || '';
+        const email = document.createElement('small'); email.textContent = data.email || '';
+        const phone = document.createElement('small'); phone.textContent = data.phone || '';
+        info.appendChild(name); info.appendChild(email); info.appendChild(phone);
+        const edit = document.createElement('div');
+        const editBtn = document.createElement('a'); editBtn.className='button'; editBtn.href='customer.html'; editBtn.textContent='Edit';
+        edit.appendChild(editBtn);
+        card.appendChild(info); card.appendChild(edit);
+        container.appendChild(card);
+      }catch(e){}
+    }
+
+    function render(){
+      const cart = loadCart();
+      bookingList.innerHTML = '';
+      if(cart.length===0){
+        const li = document.createElement('li'); li.textContent = 'Your booking is empty.'; li.style.padding='14px'; li.style.color='var(--muted)'; bookingList.appendChild(li); totalLabel.textContent='Total: $0'; return;
+      }
+      let total=0;
+      cart.forEach((item, idx)=>{
+        total += Number(item.price)||0;
+        const li = document.createElement('li'); li.className='booking-item';
+        const left = document.createElement('div'); left.className='item-left';
+        if(item.image){ const im = document.createElement('img'); im.src=item.image; im.alt=item.name; left.appendChild(im); }
+        const info = document.createElement('div');
+        const name = document.createElement('strong'); name.textContent=item.name;
+        const location = document.createElement('small'); location.textContent = item.location || '';
+        const price = document.createElement('small'); price.textContent=`$${item.price}`;
+        info.appendChild(name); if(location.textContent) info.appendChild(location); info.appendChild(price);
+        left.appendChild(info);
+        const remove = document.createElement('button'); remove.className='button-danger'; remove.textContent='Remove';
+        remove.addEventListener('click', ()=>{ const c=loadCart(); c.splice(idx,1); saveCart(c); render(); });
+        li.appendChild(left); li.appendChild(remove); bookingList.appendChild(li);
+      });
+      totalLabel.textContent=`Total: $${total}`;
+    }
+
+    clearButton.addEventListener('click', ()=>{ if(confirm('Clear the booking?')){ saveCart([]); render(); } });
+    checkoutButton.addEventListener('click', ()=>{
+      const cart = loadCart();
+      if(!cart || cart.length===0){ alert('No items in booking to confirm.'); return; }
+      // build booking record
+      let total = 0; cart.forEach(i=> total += Number(i.price)||0);
+      let customer = null;
+      try{ const raw = localStorage.getItem('zeloCustomer'); customer = raw?JSON.parse(raw):null; }catch(e){customer=null}
+      const booking = { id: Date.now(), timestamp: new Date().toISOString(), customer: customer, items: cart, total };
+      try{
+        const raw = localStorage.getItem('zeloBookings'); const arr = raw?JSON.parse(raw):[]; arr.push(booking); localStorage.setItem('zeloBookings', JSON.stringify(arr));
+        // regenerate combined CSV for all bookings and store it
+        const all = arr;
+        let combined = 'bookingId,timestamp,customerName,customerEmail,itemName,itemPrice,itemLocation,total\n';
+        all.forEach(b => {
+          const name = b.customer? (b.customer.fullName||'') : '';
+          const email = b.customer? (b.customer.email||'') : '';
+          b.items.forEach(item => {
+            combined += `${b.id},${b.timestamp},"${name}","${email}","${item.name}",${item.price},"${item.location||''}",${b.total}\n`;
+          });
+        });
+        try{ localStorage.setItem('zeloBookingsCSV', combined); }catch(e){}
+        // download combined CSV so everything is in one sheet
+        const blob = new Blob([combined], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `bookings-all-${Date.now()}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      }catch(e){}
+
+      alert('Booking confirmed — saved and combined CSV downloaded.');
+      saveCart([]); render();
+    });
+
+    renderCustomer();
+    render();
+  </script>
+</body>
+</html>

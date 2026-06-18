@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Zelo Hotal — Customer Details</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;font-family:'Poppins',system-ui,sans-serif;background:#f6f9fb;color:#213445}
+    .container{width:min(900px,calc(100% - 32px));margin:28px auto;padding:24px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 10px 30px rgba(44,62,80,0.06)}
+    label{display:block;margin-top:12px;font-weight:600}
+    input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(44,62,80,0.08);margin-top:6px}
+    .actions{display:flex;gap:12px;margin-top:16px}
+    .btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+    .btn-primary{background:#ff6f61;color:#fff}
+    .btn-secondary{background:#fff;border:1px solid rgba(44,62,80,0.08)}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Customer Details</h1>
+      <div>
+        <a href="index.html" class="btn btn-secondary">Back to Rooms</a>
+        <a href="booking.html" class="btn btn-secondary" style="margin-left:8px">View Booking</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <p>Enter your contact details below. These values are saved locally in your browser and can be edited later.</p>
+      <label for="fullName">Full name</label>
+      <input id="fullName" type="text" placeholder="Jane Doe" />
+
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="you@example.com" />
+
+      <label for="phone">Phone</label>
+      <input id="phone" type="tel" placeholder="+1 555 555 5555" />
+
+      <label for="address">Address</label>
+      <textarea id="address" placeholder="123 Main St, City, Country"></textarea>
+
+      <div class="actions">
+        <button id="saveBtn" class="btn btn-primary">Save Details</button>
+        <button id="clearBtn" class="btn btn-secondary">Clear</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = 'zeloCustomer';
+    const fullName = document.getElementById('fullName');
+    const email = document.getElementById('email');
+    const phone = document.getElementById('phone');
+    const address = document.getElementById('address');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function load(){
+      try{const raw=localStorage.getItem(KEY);if(!raw) return;const data=JSON.parse(raw);fullName.value=data.fullName||'';email.value=data.email||'';phone.value=data.phone||'';address.value=data.address||'';}catch(e){}
+    }
+
+    function save(){
+      const data = { fullName: fullName.value.trim(), email: email.value.trim(), phone: phone.value.trim(), address: address.value.trim() };
+      if(!data.fullName || !data.email){ alert('Please provide at least a name and email.'); return; }
+      localStorage.setItem(KEY, JSON.stringify(data));
+      alert('Customer details saved locally.');
+    }
+
+    function clearData(){ if(confirm('Clear saved customer details?')){ localStorage.removeItem(KEY); fullName.value=''; email.value=''; phone.value=''; address.value=''; } }
+
+    saveBtn.addEventListener('click', save);
+    clearBtn.addEventListener('click', clearData);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelo Hotal — Review Booking</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f6f9fb; --card:#fff; --text:#213445; --muted:#6b7a8d; --accent:#0077cc; --border:rgba(33,52,69,0.08); --shadow:0 10px 28px rgba(33,52,69,0.06); }
+    body{margin:0;font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+    .container{width:min(900px,calc(100% - 32px));margin:28px auto;padding:24px}
+    .card{background:var(--card);border-radius:16px;padding:24px;box-shadow:var(--shadow);border:1px solid var(--border)}
+    .button{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;background:#fff;border:1px solid var(--border);color:var(--text)}
+    .button-primary{background:var(--accent);color:#fff;border:none}
+    .item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+    .rating-stars{display:flex;gap:8px;align-items:center}
+    .rating-stars button{font-size:1.8rem;background:none;border:none;color:#c4cbd3;cursor:pointer;padding:0}
+    .rating-stars button.active{color:#ffb400}
+    textarea{width:100%;min-height:110px;padding:12px;border-radius:10px;border:1px solid var(--border);resize:vertical}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h1 style="margin:0">Booking Review</h1>
+          <p id="bookingTime" style="margin:8px 0 0;color:var(--muted)"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="bookings.html" class="button">Back to Bookings</a>
+          <a href="index.html" class="button">Back to Rooms</a>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 8px">Customer</h3>
+        <div id="customerInfo"></div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 8px">Items</h3>
+        <div id="itemsList"></div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 8px">Rate Your Stay</h3>
+        <div class="rating-stars" id="ratingStars">
+          <button type="button" data-value="1">★</button>
+          <button type="button" data-value="2">★</button>
+          <button type="button" data-value="3">★</button>
+          <button type="button" data-value="4">★</button>
+          <button type="button" data-value="5">★</button>
+        </div>
+        <p id="ratingText" style="margin:8px 0 0;color:var(--muted)">Click a star to rate your experience.</p>
+      </div>
+
+      <div style="margin-top:18px;">
+        <h3 style="margin:0 0 8px">Your Review</h3>
+        <textarea id="reviewComment" placeholder="Tell us about your stay..."></textarea>
+      </div>
+
+      <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <strong id="totalLabel">Total: $0</strong>
+        <button id="saveReviewButton" class="button button-primary">Save Review</button>
+        <a href="checkout.html" class="button">Go to Checkout</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function loadReviewBooking() {
+      try {
+        const raw = localStorage.getItem('zeloReviewBooking');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const booking = loadReviewBooking();
+    const bookingTime = document.getElementById('bookingTime');
+    const customerInfo = document.getElementById('customerInfo');
+    const itemsList = document.getElementById('itemsList');
+    const totalLabel = document.getElementById('totalLabel');
+    const ratingStars = document.querySelectorAll('#ratingStars button');
+    const ratingText = document.getElementById('ratingText');
+    const reviewComment = document.getElementById('reviewComment');
+    const saveReviewButton = document.getElementById('saveReviewButton');
+
+    let selectedRating = 0;
+
+    function updateStars(value) {
+      selectedRating = value;
+      ratingStars.forEach(button => {
+        button.classList.toggle('active', Number(button.dataset.value) <= value);
+      });
+      const labels = ['Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+      ratingText.textContent = value ? `Selected rating: ${value} / 5 (${labels[value - 1]})` : 'Click a star to rate your experience.';
+    }
+
+    ratingStars.forEach(button => {
+      button.addEventListener('click', () => updateStars(Number(button.dataset.value)));
+    });
+
+    saveReviewButton.addEventListener('click', () => {
+      const reviewData = {
+        bookingId: booking ? booking.id : null,
+        rating: selectedRating,
+        comment: reviewComment.value.trim(),
+        timestamp: new Date().toISOString()
+      };
+      if (!reviewData.rating) {
+        alert('Please select a rating before saving your review.');
+        return;
+      }
+      const reviews = JSON.parse(localStorage.getItem('zeloReviews') || '[]');
+      reviews.push(reviewData);
+      localStorage.setItem('zeloReviews', JSON.stringify(reviews));
+      alert('Your review has been saved.');
+    });
+
+    if (!booking) {
+      bookingTime.textContent = 'No booking selected.';
+      customerInfo.innerHTML = '<div>No customer details available.</div>';
+      itemsList.innerHTML = '<div>No items available.</div>';
+      totalLabel.textContent = 'Total: $0';
+    } else {
+      bookingTime.textContent = new Date(booking.timestamp).toLocaleString();
+      const customer = booking.customer || {};
+      customerInfo.innerHTML = `
+        <div><strong>${customer.fullName || '—'}</strong></div>
+        <div>${customer.email || ''}</div>
+        <div>${customer.phone || ''}</div>
+      `;
+
+      let total = 0;
+      itemsList.innerHTML = '';
+      booking.items.forEach(item => {
+        total += Number(item.price) || 0;
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.innerHTML = `<div><strong>${item.name}</strong><small>${item.location || ''}</small></div><strong>$${item.price}</strong>`;
+        itemsList.appendChild(row);
+      });
+      totalLabel.textContent = `Total: $${total}`;
+    }
+  </script>
+</body>
+</html>
